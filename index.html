@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clasificador Robótico — Vista Fábrica</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0b0f18;font-family:'Rajdhani',sans-serif;color:#c8d8e8;overflow:hidden;width:100vw;height:100vh;display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;justify-content:space-between;padding:6px 18px;background:#0d131f;border-bottom:1px solid #1e3a5f;flex-shrink:0}
+.hud-title{font-size:13px;font-weight:700;letter-spacing:.18em;color:#00ccff;text-transform:uppercase}
+.hud-stats{display:flex;gap:22px}
+.hstat{display:flex;flex-direction:column;align-items:center}
+.hstat-v{font-family:'Share Tech Mono',monospace;font-size:15px;color:#e2e8f0}
+.hstat-l{font-size:9px;color:#4a6080;letter-spacing:.1em}
+.dot{width:7px;height:7px;border-radius:50%;background:#00ff88;box-shadow:0 0 6px #00ff88;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.body{flex:1;display:flex;overflow:hidden}
+.sidebar{width:175px;background:#0d131f;border-right:1px solid #1e3a5f;display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sb{padding:10px 12px;border-bottom:1px solid #152030}
+.sbt{font-size:9px;letter-spacing:.18em;color:#3a5570;text-transform:uppercase;margin-bottom:8px}
+.crow{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.clabel{font-size:11px;color:#5a7898;display:flex;align-items:center;gap:5px}
+.cval{font-family:'Share Tech Mono',monospace;font-size:14px;font-weight:700}
+.btn{width:100%;padding:6px 8px;background:transparent;border:1px solid #1e3a5f;color:#a0b8d0;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;cursor:pointer;border-radius:2px;margin-bottom:5px;text-transform:uppercase;transition:all .2s}
+.btn:hover{background:#0a2040;color:#00ccff;border-color:#00ccff44}
+.btn.on{background:#051525;border-color:#00ccff;color:#00ccff}
+.log{flex:1;overflow:hidden;padding:8px 12px}
+.lentry{font-family:'Share Tech Mono',monospace;font-size:9px;color:#2a4560;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lentry.hi{color:#00ccff}
+canvas{display:block}
+.cw{flex:1;position:relative;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="hud-title">⬡ Sistema Clasificador — Línea A7</div>
+  <div class="hud-stats">
+    <div class="hstat"><span class="hstat-v" id="ht">0</span><span class="hstat-l">TOTAL</span></div>
+    <div class="hstat"><span class="hstat-v" style="color:#60a5fa" id="hs">0</span><span class="hstat-l">CUADRADOS</span></div>
+    <div class="hstat"><span class="hstat-v" style="color:#4ade80" id="hc">0</span><span class="hstat-l">CÍRCULOS</span></div>
+    <div class="hstat"><span class="hstat-v" style="color:#f59e0b" id="htr">0</span><span class="hstat-l">TRIÁNGULOS</span></div>
+    <div class="hstat"><span class="hstat-v" style="color:#c084fc" id="hd">0</span><span class="hstat-l">ROMBOS</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><div class="dot"></div><span style="font-size:10px;color:#4a6080" id="sys-st">OPERATIVO</span></div>
+  </div>
+</div>
+<div class="body">
+  <div class="sidebar">
+    <div class="sb">
+      <div class="sbt">Control</div>
+      <button class="btn on" id="btn-run">⏸ Pausar</button>
+      <button class="btn" id="btn-slow">Vel. Lenta</button>
+      <button class="btn" id="btn-norm">Vel. Normal</button>
+      <button class="btn" id="btn-fast">Vel. Rápida</button>
+      <button class="btn" style="border-color:#ff386044;color:#ff8090" id="btn-rst">↺ Reiniciar</button>
+    </div>
+    <div class="sb">
+      <div class="sbt">Carriles destino</div>
+      <div class="crow"><span class="clabel"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="1" fill="none" stroke="#60a5fa" stroke-width="1.5"/></svg>Cuadrado</span><span class="cval" style="color:#60a5fa" id="cs">0</span></div>
+      <div class="crow"><span class="clabel"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#4ade80" stroke-width="1.5"/></svg>Círculo</span><span class="cval" style="color:#4ade80" id="cc">0</span></div>
+      <div class="crow"><span class="clabel"><svg width="12" height="12" viewBox="0 0 12 12"><polygon points="6,1 11,11 1,11" fill="none" stroke="#f59e0b" stroke-width="1.5"/></svg>Triángulo</span><span class="cval" style="color:#f59e0b" id="ct">0</span></div>
+      <div class="crow"><span class="clabel"><svg width="12" height="12" viewBox="0 0 12 12"><polygon points="6,1 11,6 6,11 1,6" fill="none" stroke="#c084fc" stroke-width="1.5"/></svg>Rombo</span><span class="cval" style="color:#c084fc" id="cd">0</span></div>
+    </div>
+    <div class="sb">
+      <div class="sbt">Brazo — Estado</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:#3a5570;line-height:2">
+        Fase: <span id="a-phase" style="color:#00ccff">IDLE</span><br>
+        Figura: <span id="a-shape" style="color:#c8d8e8">—</span><br>
+        Carril: <span id="a-lane" style="color:#c8d8e8">—</span>
+      </div>
+    </div>
+    <div class="log">
+      <div class="sbt">Log</div>
+      <div id="logbox"></div>
+    </div>
+  </div>
+  <div class="cw"><canvas id="c"></canvas></div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize(){
+  W = canvas.offsetWidth; H = canvas.offsetHeight;
+  canvas.width = W; canvas.height = H;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── PERSPECTIVE HELPERS ───────────────────────────────────────────────────────
+// We simulate a top-down perspective like the photo:
+// Two long parallel belts going into the distance (toward top of screen),
+// connected at the BOTTOM by a curved U-turn (foreground).
+// The arm sits at the left end of the bottom curve (foreground-left).
+
+// Projection: vanishing point at top-center
+function proj(wx, wz) {
+  // wx: world x (-1..1 = left..right), wz: world z (0=front, 1=far back)
+  const vx = W * 0.5; // vanishing x
+  const vy = H * 0.08; // vanishing y (top)
+  const fy = H * 0.94; // front y (bottom)
+  const fw = W * 0.72; // front width
+  const bw = W * 0.18; // back width
+
+  const t = wz; // 0=front, 1=back
+  const py = fy + (vy - fy) * t;
+  const pw = fw + (bw - fw) * t;
+  const px = vx + wx * pw * 0.5;
+  return { x: px, y: py };
+}
+
+// Belt layout:
+// Left belt: wx from -1 to -0.25 (two rails)
+// Right belt: wx from 0.25 to 1
+// Curve at bottom (z=0), runs z=0..1
+
+const BELT_L_OUTER = -1.0;
+const BELT_L_INNER = -0.28;
+const BELT_R_INNER =  0.28;
+const BELT_R_OUTER =  1.0;
+const Z_FRONT = 0;
+const Z_BACK  = 1;
+
+// ── BELT SEGMENTS ─────────────────────────────────────────────────────────────
+// Draw belt as a series of slats (trapezoid strips)
+let beltOffset = 0; // animation offset 0..1
+
+function drawBeltStrip(wxL, wxR, zNear, zFar, color, slotColor, numSlats) {
+  const n = numSlats || 20;
+  for (let i = 0; i < n; i++) {
+    const z0 = zNear + (zFar - zNear) * (i / n);
+    const z1 = zNear + (zFar - zNear) * ((i + 1) / n);
+    const pTL = proj(wxL, z0), pTR = proj(wxR, z0);
+    const pBL = proj(wxL, z1), pBR = proj(wxR, z1);
+    // Alternate slat colors
+    const even = i % 2 === 0;
+    ctx.fillStyle = even ? color : slotColor;
+    ctx.beginPath();
+    ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTR.x, pTR.y);
+    ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBL.x, pBL.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawBeltOutline(wxL, wxR) {
+  const pFL = proj(wxL, Z_FRONT), pFR = proj(wxR, Z_FRONT);
+  const pBL = proj(wxL, Z_BACK),  pBR = proj(wxR, Z_BACK);
+  ctx.strokeStyle = '#2d4a6a';
+  ctx.lineWidth = 1;
+  ctx.strokeRect; // just lines
+  ctx.beginPath();
+  ctx.moveTo(pFL.x, pFL.y); ctx.lineTo(pBL.x, pBL.y);
+  ctx.moveTo(pFR.x, pFR.y); ctx.lineTo(pBR.x, pBR.y);
+  ctx.moveTo(pBL.x, pBL.y); ctx.lineTo(pBR.x, pBR.y);
+  ctx.stroke();
+}
+
+// Draw the animated belt (moving slats)
+function drawMovingBelt(wxL, wxR, zNear, zFar, dirFwd, col1, col2) {
+  const NSLATS = 28;
+  const off = dirFwd ? beltOffset : (1 - beltOffset);
+  for (let i = 0; i < NSLATS + 1; i++) {
+    const fi = (i + off) / NSLATS;
+    if (fi < 0 || fi > 1) continue;
+    const z0 = zNear + (zFar - zNear) * ((i + off) / NSLATS);
+    const z1 = zNear + (zFar - zNear) * ((i + 1 + off) / NSLATS);
+    if (z0 > zFar || z1 < zNear) continue;
+    const zz0 = Math.max(zNear, z0), zz1 = Math.min(zFar, z1);
+    const pTL = proj(wxL, zz0), pTR = proj(wxR, zz0);
+    const pBL = proj(wxL, zz1), pBR = proj(wxR, zz1);
+    ctx.fillStyle = i % 2 === 0 ? col1 : col2;
+    ctx.beginPath();
+    ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTR.x, pTR.y);
+    ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBL.x, pBL.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+// Frame / side walls
+function drawBeltFrame(wxL, wxR) {
+  const pFL = proj(wxL, Z_FRONT), pFR = proj(wxR, Z_FRONT);
+  const pBL = proj(wxL, Z_BACK),  pBR = proj(wxR, Z_BACK);
+  // left rail
+  ctx.fillStyle = '#243550';
+  ctx.beginPath();
+  ctx.moveTo(pFL.x - 4, pFL.y + 6); ctx.lineTo(pFL.x, pFL.y);
+  ctx.lineTo(pBL.x, pBL.y); ctx.lineTo(pBL.x - 3, pBL.y + 4);
+  ctx.closePath(); ctx.fill();
+  // right rail
+  ctx.beginPath();
+  ctx.moveTo(pFR.x + 4, pFR.y + 6); ctx.lineTo(pFR.x, pFR.y);
+  ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBR.x + 3, pBR.y + 4);
+  ctx.closePath(); ctx.fill();
+}
+
+// Support legs
+function drawLegs(wxL, wxR, numLegs) {
+  for (let i = 1; i < numLegs; i++) {
+    const z = i / numLegs;
+    const pL = proj(wxL, z), pR = proj(wxR, z);
+    const legH = 18 * (1 - z * 0.5);
+    ctx.strokeStyle = '#1e3450';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL.x - 2, pL.y + legH);
+    ctx.moveTo(pR.x, pR.y); ctx.lineTo(pR.x + 2, pR.y + legH);
+    ctx.stroke();
+    // cross bar
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#162840';
+    ctx.beginPath();
+    ctx.moveTo(pL.x, pL.y + legH * 0.7); ctx.lineTo(pR.x, pR.y + legH * 0.7);
+    ctx.stroke();
+  }
+}
+
+// Orange motors (like in the photo)
+function drawMotors(wxL, wxR) {
+  const positions = [0.05, 0.35, 0.65, 0.92];
+  positions.forEach(z => {
+    [wxL, wxR].forEach((wx, side) => {
+      const p = proj(wx + (side === 0 ? -0.04 : 0.04), z);
+      const r = Math.max(3, 6 * (1 - z * 0.5));
+      ctx.fillStyle = '#cc5500';
+      ctx.strokeStyle = '#ff7700';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y + r*0.5, r, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+      // highlight
+      ctx.fillStyle = '#ff9944';
+      ctx.beginPath(); ctx.arc(p.x - r*0.2, p.y + r*0.2, r*0.35, 0, Math.PI*2);
+      ctx.fill();
+    });
+  });
+}
+
+// ── U-CURVE (front) ───────────────────────────────────────────────────────────
+function drawCurve() {
+  // The U-turn connects left belt bottom to right belt bottom
+  // In perspective, this is at z≈0, so it's at the BOTTOM of the screen
+  const pLL = proj(BELT_L_OUTER, 0.02);
+  const pLR = proj(BELT_L_INNER, 0.02);
+  const pRL = proj(BELT_R_INNER, 0.02);
+  const pRR = proj(BELT_R_OUTER, 0.02);
+
+  const midX = (pLL.x + pRR.x) / 2;
+  const midY = Math.max(pLL.y, pRR.y) + 25;
+  const outerR = (pRR.x - pLL.x) / 2 + 8;
+  const innerR = (pRL.x - pLR.x) / 2 - 8;
+
+  // Draw curve segments as arcs
+  // Outer arc
+  ctx.beginPath();
+  ctx.arc(midX, midY - 8, outerR, Math.PI, 0);
+  // Right side down to belt
+  ctx.lineTo(pRR.x, pRR.y);
+  ctx.lineTo(pRL.x, pRL.y);
+  // Inner arc (reverse)
+  ctx.arc(midX, midY - 8, innerR, 0, Math.PI, true);
+  ctx.lineTo(pLL.x, pLL.y);
+  ctx.closePath();
+
+  // Belt surface gradient
+  const grd = ctx.createLinearGradient(pLL.x, midY, pRR.x, midY);
+  grd.addColorStop(0, '#111827');
+  grd.addColorStop(0.5, '#1a2535');
+  grd.addColorStop(1, '#111827');
+  ctx.fillStyle = grd;
+  ctx.fill();
+  ctx.strokeStyle = '#243550';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Slats on curve (radial lines)
+  const cx = midX, cy = midY - 8;
+  const nSlats = 18;
+  const rotOff = beltOffset * Math.PI * 2 / nSlats;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, outerR + 2, Math.PI, 0);
+  ctx.lineTo(pRR.x, pRR.y + 10);
+  ctx.arc(cx, cy, innerR - 2, 0, Math.PI, true);
+  ctx.closePath();
+  ctx.clip();
+  for (let i = 0; i < nSlats; i++) {
+    const ang = Math.PI + (i / nSlats) * Math.PI + rotOff;
+    ctx.strokeStyle = i % 2 === 0 ? '#1e3050' : '#0e1828';
+    ctx.lineWidth = (outerR - innerR) * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
+    ctx.lineTo(cx + Math.cos(ang) * outerR, cy + Math.sin(ang) * outerR);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Frame rails on curve
+  ctx.strokeStyle = '#2d4a6a';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, outerR + 3, Math.PI, 0); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, innerR - 3, Math.PI, 0); ctx.stroke();
+
+  // Curve support legs / motors
+  const motorAngles = [Math.PI*0.2, Math.PI*0.5, Math.PI*0.8];
+  motorAngles.forEach(ang => {
+    const mr = (outerR + innerR) / 2;
+    const mx = cx + Math.cos(ang) * mr;
+    const my = cy + Math.sin(ang) * mr;
+    const legY = my + 18;
+    ctx.strokeStyle = '#1e3450'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, legY); ctx.stroke();
+    ctx.fillStyle = '#cc5500'; ctx.strokeStyle = '#ff7700'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(mx + 8, legY - 4, 6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff9944';
+    ctx.beginPath(); ctx.arc(mx + 6, legY - 6, 2.5, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+// ── FLOOR / ENVIRONMENT ──────────────────────────────────────────────────────
+function drawFloor() {
+  // Concrete floor
+  const grd = ctx.createLinearGradient(0, H*0.3, 0, H);
+  grd.addColorStop(0, '#111827');
+  grd.addColorStop(1, '#0d1520');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, W, H);
+
+  // Yellow safety lines on floor
+  ctx.strokeStyle = '#ffcc0022';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([20, 20]);
+  const pL = proj(-1.2, 0.05), pL2 = proj(-1.2, 1);
+  const pR = proj(1.2, 0.05),  pR2 = proj(1.2, 1);
+  ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pL2.x, pL2.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pR.x, pR.y); ctx.lineTo(pR2.x, pR2.y); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Background warehouse shelves suggestion
+  ctx.fillStyle = '#0f1825';
+  ctx.fillRect(0, 0, W, H*0.15);
+  // horizon line
+  const hL = proj(-2, 1), hR = proj(2, 1);
+  ctx.strokeStyle = '#1a2a3a';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, hL.y); ctx.lineTo(W, hR.y); ctx.stroke();
+
+  // Warehouse racks far back (suggestion)
+  for (let rx = 0; rx < W; rx += W/8) {
+    const h2 = H * 0.04 + Math.random() * H * 0.04;
+    ctx.fillStyle = '#0f1a28';
+    ctx.fillRect(rx, H*0.03, W/9, h2);
+    ctx.strokeStyle = '#1a2a3a'; ctx.lineWidth = 0.5;
+    ctx.strokeRect(rx, H*0.03, W/9, h2);
+  }
+}
+
+// ── CENTER DIVIDER ────────────────────────────────────────────────────────────
+function drawDivider() {
+  // The metal divider between the two belts
+  const pF = proj(0, 0), pB = proj(0, 1);
+  ctx.strokeStyle = '#243550';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(pF.x, pF.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+  ctx.strokeStyle = '#1a2840';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pF.x - 3, pF.y); ctx.lineTo(pB.x - 2, pB.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pF.x + 3, pF.y); ctx.lineTo(pB.x + 2, pB.y); ctx.stroke();
+}
+
+// ── ARM (3D-ish at front-left) ────────────────────────────────────────────────
+// Arm base is at the left side of the belt front, near z=0.05
+let arm = {
+  angle1: -Math.PI*0.6,
+  angle2: -0.5,
+  angle3: 0.3,
+  ta1: -Math.PI*0.6, ta2: -0.5, ta3: 0.3,
+  grip: 0,
+  L1: 0, L2: 0, L3: 0, // set dynamically
+  phase: 'idle',
+  held: null,
+};
+
+function getArmBase() {
+  // Left of left belt, at front
+  const p = proj(BELT_L_OUTER - 0.18, 0.08);
+  return { x: p.x + 10, y: p.y - 8 };
+}
+
+function getArmJoints() {
+  const base = getArmBase();
+  const scale = H * 0.13;
+  arm.L1 = scale * 0.75;
+  arm.L2 = scale * 0.6;
+  arm.L3 = scale * 0.4;
+
+  const j1 = {
+    x: base.x + Math.cos(arm.angle1) * arm.L1,
+    y: base.y + Math.sin(arm.angle1) * arm.L1,
+  };
+  const a12 = arm.angle1 + arm.angle2;
+  const j2 = {
+    x: j1.x + Math.cos(a12) * arm.L2,
+    y: j1.y + Math.sin(a12) * arm.L2,
+  };
+  const a123 = a12 + arm.angle3;
+  const tip = {
+    x: j2.x + Math.cos(a123) * arm.L3,
+    y: j2.y + Math.sin(a123) * arm.L3,
+  };
+  return { base, j1, j2, tip, a123 };
+}
+
+function aimAt(tx, ty) {
+  const base = getArmBase();
+  const dx = tx - base.x, dy = ty - base.y;
+  const dist = Math.min(Math.sqrt(dx*dx+dy*dy), (arm.L1+arm.L2)*0.93);
+  const ang = Math.atan2(dy, dx);
+  let c2 = (dist*dist - arm.L1*arm.L1 - arm.L2*arm.L2) / (2*arm.L1*arm.L2);
+  c2 = Math.max(-1, Math.min(1, c2));
+  const a2 = -Math.acos(c2);
+  const a1 = ang - Math.atan2(arm.L2*Math.sin(a2), arm.L1 + arm.L2*Math.cos(a2));
+  arm.ta1 = a1; arm.ta2 = a2;
+  arm.ta3 = -(a1+a2) - Math.PI*0.25;
+}
+
+function lerpA(a, b, t) {
+  const d = ((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;
+  return a + d*t;
+}
+
+function drawArm3D() {
+  const { base, j1, j2, tip, a123 } = getArmJoints();
+  const sc = H / 600;
+
+  ctx.save();
+  ctx.shadowColor = '#00ccff33';
+  ctx.shadowBlur = 12;
+
+  // Base pillar
+  ctx.fillStyle = '#1a2f4a';
+  ctx.strokeStyle = '#2d4a6a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(base.x, base.y + 12*sc, 22*sc, 8*sc, 0, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#162540';
+  ctx.beginPath();
+  ctx.roundRect(base.x - 18*sc, base.y - 4*sc, 36*sc, 18*sc, 3);
+  ctx.fill(); ctx.stroke();
+
+  // Rotation ring
+  ctx.beginPath();
+  ctx.arc(base.x, base.y, 14*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#0d1f35'; ctx.fill();
+  ctx.strokeStyle = '#00ccff55'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(base.x, base.y, 6*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#00ccff'; ctx.fill();
+
+  // Seg 1 — thick
+  const sw1 = 11*sc;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = sw1 + 4; ctx.strokeStyle = '#0d1f35';
+  ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(j1.x, j1.y); ctx.stroke();
+  ctx.lineWidth = sw1; ctx.strokeStyle = '#1e3a5f';
+  ctx.stroke();
+  ctx.lineWidth = sw1*0.4; ctx.strokeStyle = '#60a5fa33';
+  ctx.stroke();
+
+  // Joint 1
+  ctx.beginPath(); ctx.arc(j1.x, j1.y, 8*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#00ccff'; ctx.fill();
+  ctx.beginPath(); ctx.arc(j1.x, j1.y, 4*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#071525'; ctx.fill();
+
+  // Seg 2
+  const sw2 = 8*sc;
+  ctx.lineWidth = sw2 + 3; ctx.strokeStyle = '#0d1f35';
+  ctx.beginPath(); ctx.moveTo(j1.x, j1.y); ctx.lineTo(j2.x, j2.y); ctx.stroke();
+  ctx.lineWidth = sw2; ctx.strokeStyle = '#1a3050';
+  ctx.stroke();
+  ctx.lineWidth = sw2*0.35; ctx.strokeStyle = '#9f7aea44';
+  ctx.stroke();
+
+  // Joint 2
+  ctx.beginPath(); ctx.arc(j2.x, j2.y, 6*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#9f7aea'; ctx.fill();
+  ctx.beginPath(); ctx.arc(j2.x, j2.y, 3*sc, 0, Math.PI*2);
+  ctx.fillStyle = '#071525'; ctx.fill();
+
+  // Seg 3
+  const sw3 = 5*sc;
+  ctx.lineWidth = sw3 + 2; ctx.strokeStyle = '#0d1f35';
+  ctx.beginPath(); ctx.moveTo(j2.x, j2.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+  ctx.lineWidth = sw3; ctx.strokeStyle = '#243550';
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+
+  // Gripper
+  const go = 1 - arm.grip;
+  ctx.save();
+  ctx.translate(tip.x, tip.y);
+  ctx.rotate(a123 + Math.PI/2);
+  const gw = (5 + go*8)*sc;
+  const gh = 16*sc;
+  ctx.fillStyle = '#3a5570';
+  ctx.strokeStyle = arm.grip > 0.5 ? '#00ccff88' : '#243550';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(-gw-4*sc, 0, 6*sc, gh, 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(gw-2*sc, 0, 6*sc, gh, 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#243550';
+  ctx.beginPath(); ctx.roundRect(-2.5*sc, -8*sc, 5*sc, 12*sc, 1); ctx.fill();
+  ctx.restore();
+
+  // Tip glow
+  ctx.beginPath(); ctx.arc(tip.x, tip.y, 3*sc, 0, Math.PI*2);
+  ctx.fillStyle = arm.grip > 0.5 ? '#00ccff' : '#ffbb44';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ── ITEMS (boxes) ─────────────────────────────────────────────────────────────
+const SHAPES = ['square','circle','tri','diamond'];
+const SHAPE_COLORS = { square:'#60a5fa', circle:'#4ade80', tri:'#f59e0b', diamond:'#c084fc' };
+const SHAPE_NAMES = { square:'Cuadrado', circle:'Círculo', tri:'Triángulo', diamond:'Rombo' };
+
+let items = [];
+let idCtr = 0;
+// Items travel on LEFT belt going FORWARD (z: 1→0), then arm picks them up,
+// then places to right belt going BACK (z: 0→1)
+
+function spawnItem() {
+  const shape = SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  items.push({
+    id: idCtr++, shape, color: SHAPE_COLORS[shape],
+    wx: (BELT_L_OUTER + BELT_L_INNER) / 2, // center of left belt
+    wz: 0.95, // start near back
+    phase: 'left-belt', // left-belt → waiting → held → right-belt → done
+    speed: 0.004,
+    counted: false,
+    scanned: false,
+    exitWZ: 0.15 + Math.random()*0.5, // where to exit on right belt
+    targetWX: (BELT_R_INNER + BELT_R_OUTER) / 2,
+  });
+}
+
+// Scan zone on left belt
+const SCAN_Z = 0.3;
+
+function getItemScreenPos(item) {
+  return proj(item.wx, item.wz);
+}
+
+function drawItemOnBelt(item) {
+  if (item.phase === 'held') return; // drawn separately on arm
+  const p = getItemScreenPos(item);
+  const sc = (1 - item.wz) * 0.55 + 0.2; // perspective scale
+  const s = 14 * sc;
+
+  ctx.save();
+  ctx.globalAlpha = 0.95;
+  ctx.shadowColor = item.color;
+  ctx.shadowBlur = 10 * sc;
+  ctx.fillStyle = item.color;
+  ctx.strokeStyle = '#ffffff33';
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  if (item.shape === 'square') {
+    ctx.roundRect(p.x - s, p.y - s, s*2, s*2, 2);
+  } else if (item.shape === 'circle') {
+    ctx.arc(p.x, p.y, s, 0, Math.PI*2);
+  } else if (item.shape === 'tri') {
+    ctx.moveTo(p.x, p.y - s);
+    ctx.lineTo(p.x + s*0.9, p.y + s*0.75);
+    ctx.lineTo(p.x - s*0.9, p.y + s*0.75);
+    ctx.closePath();
+  } else {
+    ctx.moveTo(p.x, p.y - s);
+    ctx.lineTo(p.x + s*0.8, p.y);
+    ctx.lineTo(p.x, p.y + s);
+    ctx.lineTo(p.x - s*0.8, p.y);
+    ctx.closePath();
+  }
+  ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Scan pulse
+  if (item.scanned && item.phase === 'left-belt') {
+    ctx.strokeStyle = item.color + '88';
+    ctx.lineWidth = 1;
+    const pulse = ((Date.now() % 600) / 600) * s * 2.5;
+    ctx.globalAlpha = 0.4 * (1 - pulse/(s*2.5));
+    ctx.beginPath(); ctx.arc(p.x, p.y, s + pulse, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── ARM SEQUENCER ─────────────────────────────────────────────────────────────
+let armSeq = 'idle', armTimer = 0, armPickup = null;
+let running = true, speedMult = 1, spawnTimer = 0, spawnInterval = 200;
+let t = 0;
+let stats = {square:0,circle:0,tri:0,diamond:0,total:0};
+let startTime = Date.now();
+let logs = [];
+
+function addLog(msg) {
+  const now = new Date();
+  const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  logs.unshift({ts, msg});
+  if (logs.length > 14) logs.pop();
+  const lb = document.getElementById('logbox');
+  lb.innerHTML = logs.map((e,i)=>`<div class="lentry${i===0?' hi':''}">[${e.ts}] ${e.msg}</div>`).join('');
+}
+
+function getPickupScreenPos() {
+  // Arm picks up item when it arrives at z≈0.12
+  return proj((BELT_L_OUTER+BELT_L_INNER)/2, 0.12);
+}
+
+function getDropScreenPos() {
+  // Right belt, mid-z
+  return proj((BELT_R_INNER+BELT_R_OUTER)/2, 0.12);
+}
+
+function updateArm() {
+  arm.angle1 = lerpA(arm.angle1, arm.ta1, 0.07);
+  arm.angle2 = lerpA(arm.angle2, arm.ta2, 0.07);
+  arm.angle3 = lerpA(arm.angle3, arm.ta3, 0.07);
+  arm.grip += ((armSeq==='grab'||armSeq==='carry')?1:-1)*0.1;
+  arm.grip = Math.max(0, Math.min(1, arm.grip));
+
+  if (!running) { aimAt(getArmBase().x, getArmBase().y - arm.L1*0.8); arm.phase='paused'; return; }
+  armTimer -= speedMult;
+
+  if (armSeq === 'idle') {
+    const w = items.find(i=>i.phase==='waiting');
+    if (w) { armPickup=w; armSeq='approach'; armTimer=55; arm.phase='approach'; }
+    else { const b=getArmBase(); aimAt(b.x+Math.sin(t*0.015)*30, b.y-arm.L1*0.75+Math.cos(t*0.02)*15); arm.phase='idle'; }
+  }
+  if (armSeq==='approach'&&armPickup) {
+    const p=getPickupScreenPos(); aimAt(p.x, p.y);
+    if (armTimer<0){armSeq='grab';armTimer=32;}
+  }
+  if (armSeq==='grab'&&armPickup) {
+    arm.phase='grab';
+    armPickup.phase='held'; arm.held=armPickup;
+    const {tip}=getArmJoints();
+    armPickup._tipX=tip.x; armPickup._tipY=tip.y;
+    if(armTimer<0){armSeq='lift';armTimer=45;}
+  }
+  if (armSeq==='lift'&&arm.held) {
+    arm.phase='carry';
+    const b=getArmBase(); aimAt(b.x+20, b.y-arm.L1*1.0);
+    if(armTimer<0){armSeq='carry';armTimer=70;}
+  }
+  if (armSeq==='carry'&&arm.held) {
+    const p=getDropScreenPos(); aimAt(p.x, p.y);
+    if(armTimer<0){armSeq='place';armTimer=32;}
+  }
+  if (armSeq==='place'&&arm.held) {
+    arm.phase='place';
+    arm.held.phase='right-belt';
+    arm.held.wx=(BELT_R_INNER+BELT_R_OUTER)/2;
+    arm.held.wz=0.12;
+    arm.held=null; armPickup=null;
+    armSeq='return'; armTimer=40;
+  }
+  if (armSeq==='return') {
+    arm.phase='return';
+    const b=getArmBase(); aimAt(b.x+10, b.y-arm.L1*0.85);
+    if(armTimer<0){armSeq='idle';}
+  }
+}
+
+function updateItems() {
+  for (const item of items) {
+    if (!running) continue;
+    if (item.phase==='left-belt') {
+      item.wz -= item.speed * speedMult;
+      if (!item.scanned && item.wz <= SCAN_Z) {
+        item.scanned=true;
+        addLog(`SCAN → ${SHAPE_NAMES[item.shape]} [#${item.id}]`);
+      }
+      if (item.wz <= 0.13) { item.wz=0.13; item.phase='waiting'; }
+    }
+    if (item.phase==='right-belt') {
+      item.wz += item.speed * 1.6 * speedMult;
+      if (item.wz >= 0.88) {
+        item.phase='done';
+        if(!item.counted){
+          stats[item.shape]++; stats.total++; item.counted=true;
+          addLog(`✓ ${SHAPE_NAMES[item.shape]} clasificado`);
+        }
+      }
+    }
+  }
+  items = items.filter(i=>i.phase!=='done');
+}
+
+// ── SCAN ZONE VISUAL ─────────────────────────────────────────────────────────
+function drawScanZone() {
+  const p1 = proj(BELT_L_OUTER, SCAN_Z);
+  const p2 = proj(BELT_L_INNER, SCAN_Z);
+  const blink = (Math.sin(t*0.08)+1)/2;
+
+  ctx.strokeStyle = `rgba(0,204,255,${0.2 + blink*0.3})`;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Scanner head above belt
+  const pm = proj((BELT_L_OUTER+BELT_L_INNER)/2 - 0.08, SCAN_Z);
+  ctx.fillStyle = '#0d1f35';
+  ctx.strokeStyle = `rgba(0,204,255,${0.4+blink*0.4})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(pm.x - 12, pm.y - 24, 24, 16, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = `rgba(0,204,255,${blink})`;
+  ctx.beginPath(); ctx.arc(pm.x, pm.y - 16, 4, 0, Math.PI*2); ctx.fill();
+
+  // Beam
+  ctx.fillStyle = `rgba(0,204,255,${blink*0.07})`;
+  ctx.beginPath();
+  ctx.moveTo(pm.x-10, pm.y - 8);
+  ctx.lineTo(pm.x+10, pm.y - 8);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p1.x, p1.y);
+  ctx.closePath(); ctx.fill();
+}
+
+// ── HELD ITEM ON ARM ──────────────────────────────────────────────────────────
+function drawHeldItem() {
+  if (!arm.held) return;
+  const { tip } = getArmJoints();
+  const item = arm.held;
+  const sc = 0.6;
+  const s = 13 * sc;
+  ctx.save();
+  ctx.shadowColor = item.color;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = item.color;
+  ctx.strokeStyle = '#fff5';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (item.shape==='square') { ctx.roundRect(tip.x-s, tip.y-s, s*2, s*2, 2); }
+  else if (item.shape==='circle') { ctx.arc(tip.x, tip.y, s, 0, Math.PI*2); }
+  else if (item.shape==='tri') {
+    ctx.moveTo(tip.x, tip.y-s); ctx.lineTo(tip.x+s*0.9, tip.y+s*0.75); ctx.lineTo(tip.x-s*0.9, tip.y+s*0.75); ctx.closePath();
+  } else {
+    ctx.moveTo(tip.x, tip.y-s); ctx.lineTo(tip.x+s*0.8, tip.y); ctx.lineTo(tip.x, tip.y+s); ctx.lineTo(tip.x-s*0.8, tip.y); ctx.closePath();
+  }
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// ── WORKERS (silhouettes like in photo) ───────────────────────────────────────
+function drawWorkers() {
+  const positions = [
+    {wx: -0.15, wz: 0.45}, {wx: 0.55, wz: 0.62}, {wx: -0.6, wz: 0.75},
+  ];
+  positions.forEach(({wx,wz}) => {
+    const p = proj(wx, wz);
+    const sc = (1-wz)*0.5+0.15;
+    const h = 35*sc;
+    // Body
+    ctx.fillStyle = '#1a2535';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 6*sc, h*0.4, 0, 0, Math.PI*2); ctx.fill();
+    // Head
+    ctx.beginPath(); ctx.arc(p.x, p.y - h*0.5, 5*sc, 0, Math.PI*2); ctx.fill();
+    // Vest highlight (safety yellow)
+    ctx.fillStyle = '#2a3515';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - h*0.1, 4*sc, h*0.22, 0, 0, Math.PI*2); ctx.fill();
+    // Helmet
+    ctx.fillStyle = '#1e3a5f';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y - h*0.55, 5.5*sc, 3.5*sc, 0, Math.PI, 0); ctx.fill();
+  });
+}
+
+// ── OUTPUT LABEL LANES ────────────────────────────────────────────────────────
+function drawExitLabels() {
+  // Labels on the right belt showing where each shape goes
+  // We'll show 4 colored destination zones at far end of right belt
+  const LANE_COLORS = ['#60a5fa','#4ade80','#f59e0b','#c084fc'];
+  const LANE_SHAPES = ['square','circle','tri','diamond'];
+  const LANE_NAMES = ['Cuadrados','Círculos','Triángulos','Rombos'];
+  const rightBeltW = BELT_R_OUTER - BELT_R_INNER;
+  const segW = rightBeltW / 4;
+
+  LANE_NAMES.forEach((name, i) => {
+    const wx = BELT_R_INNER + segW*(i+0.5);
+    const p = proj(wx, 0.9);
+    const sc = 0.18;
+    ctx.save();
+    ctx.fillStyle = LANE_COLORS[i] + '33';
+    ctx.strokeStyle = LANE_COLORS[i] + '77';
+    ctx.lineWidth = 1;
+    const r = 10;
+    ctx.beginPath(); ctx.roundRect(p.x-r, p.y-r, r*2, r*2, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = LANE_COLORS[i];
+    ctx.font = `bold ${Math.max(7, 10*sc*10)}px Rajdhani, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(name, p.x, p.y - r - 2);
+    ctx.restore();
+  });
+}
+
+// ── UI UPDATE ─────────────────────────────────────────────────────────────────
+let uiFrame = 0;
+function updateUI() {
+  uiFrame++;
+  if (uiFrame % 8 !== 0) return;
+  document.getElementById('ht').textContent = stats.total;
+  document.getElementById('hs').textContent = stats.square;
+  document.getElementById('hc').textContent = stats.circle;
+  document.getElementById('htr').textContent = stats.tri;
+  document.getElementById('hd').textContent = stats.diamond;
+  document.getElementById('cs').textContent = stats.square;
+  document.getElementById('cc').textContent = stats.circle;
+  document.getElementById('ct').textContent = stats.tri;
+  document.getElementById('cd').textContent = stats.diamond;
+  document.getElementById('a-phase').textContent = arm.phase.toUpperCase();
+  document.getElementById('a-shape').textContent = arm.held ? SHAPE_NAMES[arm.held.shape] : '—';
+  document.getElementById('a-lane').textContent = arm.held ? (SHAPES.indexOf(arm.held.shape)+1) : '—';
+}
+
+// ── CONTROLS ─────────────────────────────────────────────────────────────────
+document.getElementById('btn-run').onclick = function(){
+  running=!running;
+  this.textContent=running?'⏸ Pausar':'▶ Reanudar';
+  this.classList.toggle('on',running);
+  document.getElementById('sys-st').textContent=running?'OPERATIVO':'PAUSADO';
+  addLog(running?'SISTEMA REANUDADO':'SISTEMA PAUSADO');
+};
+document.getElementById('btn-slow').onclick = ()=>{ speedMult=0.5; addLog('Velocidad: LENTA'); };
+document.getElementById('btn-norm').onclick = ()=>{ speedMult=1;   addLog('Velocidad: NORMAL'); };
+document.getElementById('btn-fast').onclick = ()=>{ speedMult=2;   addLog('Velocidad: RÁPIDA'); };
+document.getElementById('btn-rst').onclick  = ()=>{
+  items=[]; arm.held=null; armPickup=null; armSeq='idle';
+  stats={square:0,circle:0,tri:0,diamond:0,total:0};
+  startTime=Date.now(); logs=[];
+  addLog('SISTEMA REINICIADO');
+};
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+function frame() {
+  t++;
+  resize();
+  ctx.clearRect(0,0,W,H);
+
+  if (running) {
+    beltOffset = (beltOffset + 0.012 * speedMult) % 1;
+    spawnTimer -= speedMult;
+    const active = items.filter(i=>i.phase==='left-belt'||i.phase==='waiting').length;
+    if (spawnTimer<=0 && active < 4) {
+      spawnItem();
+      spawnTimer = spawnInterval + Math.random()*60;
+    }
+    updateItems();
+    updateArm();
+  }
+
+  // ── DRAW ──────────────────────────────────────────────────────────────────
+  drawFloor();
+
+  // Right belt (return — items go back = wz increasing)
+  drawMovingBelt(BELT_R_INNER, BELT_R_OUTER, 0, 1, false, '#0e1c2e', '#111e30');
+  drawBeltFrame(BELT_R_INNER, BELT_R_OUTER);
+  drawLegs(BELT_R_INNER, BELT_R_OUTER, 6);
+  drawMotors(BELT_R_INNER, BELT_R_OUTER);
+
+  // Left belt (entry — items come forward = wz decreasing)
+  drawMovingBelt(BELT_L_OUTER, BELT_L_INNER, 0, 1, true, '#0e1c2e', '#111e30');
+  drawBeltFrame(BELT_L_OUTER, BELT_L_INNER);
+  drawLegs(BELT_L_OUTER, BELT_L_INNER, 6);
+  drawMotors(BELT_L_OUTER, BELT_L_INNER);
+
+  drawDivider();
+  drawCurve();
+  drawScanZone();
+  drawWorkers();
+  drawExitLabels();
+
+  // Draw items on belts (sorted by z for depth)
+  const sortedItems = [...items].sort((a,b)=>b.wz-a.wz);
+  sortedItems.forEach(drawItemOnBelt);
+
+  drawArm3D();
+  drawHeldItem();
+
+  updateUI();
+  requestAnimationFrame(frame);
+}
+
+addLog('SISTEMA INICIADO');
+addLog('Brazo robótico en línea');
+addLog('Esperando piezas...');
+frame();
+</script>
+</body>
+</html>
